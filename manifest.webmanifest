@@ -9,8 +9,8 @@
   "theme_color": "#293847",
   "icons": [
     {
-      "src": "every-bit-of-home.png",
-      "sizes": "any",
+      "src": "every-bit-of-home-silver.png",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     }
