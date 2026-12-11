@@ -10,6 +10,18 @@ const stagingOrigin = "https://every-bit-of-home.pages.dev";
 const appOrigin = "https://everybitofhome.com";
 const amount = 699;
 const giftPackAmount = 1699;
+const launchPromotion = "LAUNCH20";
+// The offer runs through January 15 in Central Standard Time.
+const launchPromotionEnds = Date.parse("2027-01-16T06:00:00Z");
+
+function matchesPurchaseAmount(session: Stripe.Checkout.Session, amountInCents: number) {
+  if (session.amount_total === amountInCents) return true;
+  const discount = Math.round(amountInCents * 0.20);
+  return session.metadata?.promotion === launchPromotion &&
+    session.amount_subtotal === amountInCents &&
+    session.total_details?.amount_discount === discount &&
+    session.amount_total === amountInCents - discount;
+}
 const giftPackPurpose = "realtor-gift-pack";
 const giftPackOpen = Deno.env.get("REALTOR_GIFT_PACK_OPEN") === "true";
 const headers = {
@@ -64,8 +76,8 @@ Deno.serve(async (request) => {
 
       const purchase = session.metadata?.purpose;
       const homeowner = purchase === "homeowner-checkout" &&
-        session.amount_total === amount && session.metadata?.price_id === priceId;
-      const giftPack = purchase === giftPackPurpose && session.amount_total === giftPackAmount;
+        matchesPurchaseAmount(session, amount) && session.metadata?.price_id === priceId;
+      const giftPack = purchase === giftPackPurpose && matchesPurchaseAmount(session, giftPackAmount);
       if (!homeowner && !giftPack) return reply({ received: true });
 
       const { error } = await db.rpc(giftPack ? "fulfill_portfolio_gift_pack" : "fulfill_homeowner_checkout", {
@@ -93,14 +105,19 @@ Deno.serve(async (request) => {
       return reply({ orders: data });
     }
 
+    const launchPromotionActive = Date.now() < launchPromotionEnds;
+    const promotionOptions = launchPromotionActive ? { allow_promotion_codes: true } : {};
+    const promotionMetadata = launchPromotionActive ? { promotion: launchPromotion } : {};
+
     if (payload?.action === "gift-pack-checkout") {
       if (!giftPackOpen && user.id !== pilotUserId) return reply({ error: "Gift pack checkout is not open yet" }, 403);
       const session = await stripe.checkout.sessions.create({
+        ...promotionOptions,
         mode: "payment",
         payment_method_types: ["card"],
         client_reference_id: user.id,
         customer_email: user.email,
-        metadata: { purpose: giftPackPurpose },
+        metadata: { purpose: giftPackPurpose, ...promotionMetadata },
         line_items: [{
           price_data: {
             currency: "usd",
@@ -126,11 +143,12 @@ Deno.serve(async (request) => {
     if (entitlement) return reply({ error: "This account already has access" }, 409);
 
     const session = await stripe.checkout.sessions.create({
+      ...promotionOptions,
       mode: "payment",
       payment_method_types: ["card"],
       client_reference_id: user.id,
       customer_email: user.email,
-      metadata: { purpose: "homeowner-checkout", price_id: priceId },
+      metadata: { purpose: "homeowner-checkout", price_id: priceId, ...promotionMetadata },
       line_items: [{ price: priceId, quantity: 1 }],
       success_url: origin + "/homeowner-checkout.html?checkout=complete",
       cancel_url: origin + "/homeowner-checkout.html?checkout=canceled",
