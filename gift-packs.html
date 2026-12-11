@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three Closing Gifts | Every Bit of Home</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f1f3f3; color: #152730; font: 1rem/1.55 system-ui, sans-serif; }
+  main { width: min(100% - 2rem, 47rem); margin: 2.5rem auto; }
+  a { color: #254d55; }
+  .card { background: white; border: 1px solid #d6dddd; border-radius: 1.2rem; padding: clamp(1.1rem, 5vw, 2.5rem); margin-block: 1.2rem; }
+  img { display: block; width: min(100%, 27rem); border-radius: .55rem; }
+  h1 { margin: .5rem 0; font: 2.25rem/1.1 Georgia, serif; }
+  h2 { font: 1.55rem Georgia, serif; }
+  button { background: #152730; color: white; border: 0; border-radius: .5rem; padding: .65rem 1rem; font: inherit; cursor: pointer; }
+  button:disabled { opacity: .55; cursor: default; }
+  ul { padding-left: 1.3rem; }
+  li { margin-block: .55rem; }
+  footer { margin-block: 2rem; }
+</style>
+</head>
+<body>
+<main>
+  <a href="for-agents.html">Back to Every Bit of Home for agents</a>
+  <section class="card">
+    <h1>Three closing gifts</h1>
+    <p><strong>$16.99 one time</strong> for three homeowner portfolio licenses. Download and share one card with each household.</p>
+    <img src="assets/gift-card-template.png" alt="Every Bit of Home Welcome home gift card preview">
+    <p id="status" role="status">Checking your sign-in…</p>
+    <div id="account" hidden><a href="/#home">Sign in</a> or <a href="/#register">create an account</a>, then return here to buy or download cards.</div>
+    <button id="buy" type="button" hidden>Buy three gift cards · $16.99</button>
+  </section>
+  <section id="orders" class="card" hidden>
+    <h2>Your gift cards</h2>
+    <p>Each PDF contains a different single-use code. Share each card privately with one recipient.</p>
+    <div id="order-list"></div>
+    <p id="download-status" role="status"></p>
+  </section>
+  <footer><a href="/privacy.html">Privacy and account help</a> · <a href="mailto:everybitofhome@gmail.com">Contact us</a></footer>
+</main>
+<script type="module" src="gift-packs.js"></script>
+</body>
+</html>

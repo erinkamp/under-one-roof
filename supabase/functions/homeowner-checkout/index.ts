@@ -9,6 +9,9 @@ const priceId = "price_1UlEMOJmdbTwyb55ocg4KEXQ";
 const stagingOrigin = "https://every-bit-of-home.pages.dev";
 const appOrigin = "https://everybitofhome.com";
 const amount = 699;
+const giftPackAmount = 1699;
+const giftPackPurpose = "realtor-gift-pack";
+const giftPackOpen = Deno.env.get("REALTOR_GIFT_PACK_OPEN") === "true";
 const headers = {
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -55,14 +58,17 @@ Deno.serve(async (request) => {
       const session = event.data.object;
       const accountId = session.client_reference_id;
       if (!session.livemode || session.mode !== "payment" ||
-        session.payment_status !== "paid" || session.amount_total !== amount ||
-        session.currency !== "usd" || !accountId ||
-        session.metadata?.price_id !== priceId ||
-        session.metadata?.purpose !== "homeowner-checkout") {
+        session.payment_status !== "paid" || session.currency !== "usd" || !accountId) {
         return reply({ received: true });
       }
 
-      const { error } = await db.rpc("fulfill_homeowner_checkout", {
+      const purchase = session.metadata?.purpose;
+      const homeowner = purchase === "homeowner-checkout" &&
+        session.amount_total === amount && session.metadata?.price_id === priceId;
+      const giftPack = purchase === giftPackPurpose && session.amount_total === giftPackAmount;
+      if (!homeowner && !giftPack) return reply({ received: true });
+
+      const { error } = await db.rpc(giftPack ? "fulfill_portfolio_gift_pack" : "fulfill_homeowner_checkout", {
         checkout_session_id: session.id,
         account_id: accountId,
       });
@@ -78,6 +84,38 @@ Deno.serve(async (request) => {
     if (!user.email_confirmed_at || !user.email) {
       return reply({ error: "Confirm your email to continue" }, 403);
     }
+    const payload = await request.json().catch(() => ({}));
+    if (payload?.action === "gift-pack-orders") {
+      const { data, error } = await db.from("portfolio_gift_pack_orders")
+        .select("checkout_session_id, issued_at, gift_codes").eq("buyer_id", user.id)
+        .order("issued_at", { ascending: false });
+      if (error) throw error;
+      return reply({ orders: data });
+    }
+
+    if (payload?.action === "gift-pack-checkout") {
+      if (!giftPackOpen && user.id !== pilotUserId) return reply({ error: "Gift pack checkout is not open yet" }, 403);
+      const session = await stripe.checkout.sessions.create({
+        mode: "payment",
+        payment_method_types: ["card"],
+        client_reference_id: user.id,
+        customer_email: user.email,
+        metadata: { purpose: giftPackPurpose },
+        line_items: [{
+          price_data: {
+            currency: "usd",
+            unit_amount: giftPackAmount,
+            product_data: { name: "Every Bit of Home REALTOR® gift pack — 3 licenses" },
+          },
+          quantity: 1,
+        }],
+        success_url: origin + "/gift-packs.html?checkout=complete&session_id={CHECKOUT_SESSION_ID}",
+        cancel_url: origin + "/gift-packs.html?checkout=canceled",
+      });
+      if (!session.url) throw new Error("Stripe did not return a checkout URL");
+      return reply({ url: session.url });
+    }
+
     if (!checkoutOpen && user.id !== pilotUserId) {
       return reply({ error: "Checkout is not open yet" }, 403);
     }
