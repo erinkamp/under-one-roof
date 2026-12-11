@@ -18,7 +18,7 @@ button:disabled{opacity:.65} a{color:#324f68}
 <p>Get access to your homeowner portfolio with a one-time $6.99 payment.</p>
 <button id="checkout" type="button" disabled>Continue to Stripe · $6.99</button>
 <p id="status" role="status">Checking your sign-in…</p>
-<a href="/#home">Return to Every Bit of Home</a>
+<a href="/#home">Return to Every Bit of Home</a> · <a href="/#register">Create account</a> · <a href="/privacy.html">Privacy and account help</a>
 </main>
 <script type="module">
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
@@ -42,12 +42,12 @@ try {
     } else if (outcome === 'complete') {
       status.textContent = 'Stripe returned you to the app. If access is still pending, refresh this page in a moment.';
     } else {
-      status.textContent = 'Sign in with the account you want to unlock. This checkout is currently limited to the launch test account.';
+      status.textContent = 'Stripe will take your payment and unlock this account.';
       if (outcome === 'canceled') status.textContent = 'Checkout was canceled. You can try again below.';
       button.disabled = false;
     }
   } else {
-    status.textContent = 'Sign in to Every Bit of Home, then reopen this page.';
+    status.textContent = 'Sign in or create an account to continue.';
   }
 } catch {
   status.textContent = 'Unable to check your sign-in. Please refresh and try again.';
@@ -61,7 +61,7 @@ button.addEventListener('click', async () => {
     if (error) {
       const httpStatus = error.context?.status;
       if (httpStatus === 401 || httpStatus === 403) {
-        status.textContent = 'Sign in with the designated test account to continue.';
+        status.textContent = 'Sign in with a verified Every Bit of Home account to continue.';
       } else if (httpStatus === 409) {
         status.textContent = 'This account already has portfolio access.';
       } else {
